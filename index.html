@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pembuat Meme</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+    }
+
+    .kartu {
+      background: white;
+      width: 100%;
+      max-width: 540px;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      height: fit-content;
+    }
+
+    h1 {
+      text-align: center;
+      margin-top: 0;
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 4px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    input[type="text"],
+    input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      margin-top: 16px;
+      border: 2px dashed #ccc;
+      border-radius: 8px;
+      background: #f0f0f0;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px;
+      font-size: 16px;
+      border: none;
+      border-radius: 10px;
+      background: #f7971e;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <main class="kartu">
+    <h1>😂 Pembuat Meme</h1>
+
+    <label for="gambar">1. Pilih gambar</label>
+    <input type="file" id="gambar" accept="image/*">
+
+    <label for="teksAtas">2. Teks atas</label>
+    <input type="text" id="teksAtas" placeholder="Contoh: PAS LAGI SANTAI">
+
+    <label for="teksBawah">3. Teks bawah</label>
+    <input type="text" id="teksBawah" placeholder="Contoh: TIBA-TIBA ADA TUGAS">
+
+    <label for="ukuranFont">Ukuran huruf: <span id="nilaiUkuran">48</span></label>
+    <input type="range" id="ukuranFont" min="20" max="100" value="48">
+
+    <canvas id="kanvas" width="500" height="375"></canvas>
+
+    <button id="tombolUnduh">⬇️ Download meme</button>
+  </main>
+
+  <script>
+    const kanvas = document.getElementById("kanvas");
+    const ctx = kanvas.getContext("2d");
+
+    const inputGambar = document.getElementById("gambar");
+    const teksAtas = document.getElementById("teksAtas");
+    const teksBawah = document.getElementById("teksBawah");
+    const ukuranFont = document.getElementById("ukuranFont");
+    const nilaiUkuran = document.getElementById("nilaiUkuran");
+    const tombolUnduh = document.getElementById("tombolUnduh");
+
+    let gambar = null;
+
+    // Gambar teks meme: putih dengan garis tepi hitam
+    function tulisTeks(teks, x, y, ukuran) {
+      ctx.font = `bold ${ukuran}px Impact, Arial Black, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.lineWidth = ukuran / 8;
+      ctx.strokeStyle = "black";
+      ctx.fillStyle = "white";
+      ctx.lineJoin = "round";
+      ctx.strokeText(teks, x, y);
+      ctx.fillText(teks, x, y);
+    }
+
+    function gambarUlang() {
+      ctx.clearRect(0, 0, kanvas.width, kanvas.height);
+
+      if (gambar) {
+        // Potong dari tengah supaya gambar memenuhi kanvas tanpa gepeng
+        const rasioKanvas = kanvas.width / kanvas.height;
+        const rasioGambar = gambar.width / gambar.height;
+        let sx = 0, sy = 0, sw = gambar.width, sh = gambar.height;
+        if (rasioGambar > rasioKanvas) {
+          sw = gambar.height * rasioKanvas;
+          sx = (gambar.width - sw) / 2;
+        } else {
+          sh = gambar.width / rasioKanvas;
+          sy = (gambar.height - sh) / 2;
+        }
+        ctx.drawImage(gambar, sx, sy, sw, sh, 0, 0, kanvas.width, kanvas.height);
+      } else {
+        ctx.fillStyle = "#888";
+        ctx.font = "20px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("Pilih gambar dulu ya 👆", kanvas.width / 2, kanvas.height / 2);
+      }
+
+      const ukuran = Number(ukuranFont.value);
+      nilaiUkuran.textContent = ukuran;
+
+      tulisTeks(teksAtas.value.toUpperCase(), kanvas.width / 2, ukuran + 10, ukuran);
+      tulisTeks(teksBawah.value.toUpperCase(), kanvas.width / 2, kanvas.height - 20, ukuran);
+    }
+
+    inputGambar.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const img = new Image();
+      img.onload = () => {
+        // Ukuran meme tetap 4:3 (persegi panjang, agak lebar)
+        kanvas.width = 500;
+        kanvas.height = 375;
+        gambar = img;
+        gambarUlang();
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    teksAtas.addEventListener("input", gambarUlang);
+    teksBawah.addEventListener("input", gambarUlang);
+    ukuranFont.addEventListener("input", gambarUlang);
+
+    tombolUnduh.addEventListener("click", () => {
+      if (!gambar) {
+        alert("Pilih gambar dulu ya!");
+        return;
+      }
+      const link = document.createElement("a");
+      link.download = "meme-ku.png";
+      link.href = kanvas.toDataURL("image/png");
+      link.click();
+    });
+
+    gambarUlang();
+  </script>
+</body>
+</html>
